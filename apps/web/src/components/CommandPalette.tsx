@@ -1,3 +1,4 @@
+import { useAskThreadStore } from "./sidebar/askThreadStore";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { msg, T, useGT, useMessages, Var } from "gt-react";
 import { type MessageResolver } from "../i18n/messages";
@@ -64,6 +65,7 @@ import {
   AppWindowIcon,
   ArrowLeftIcon,
   BotIcon,
+  MessageCircleQuestionIcon,
   BugIcon,
   ChartNoAxesColumnIcon,
   GiftIcon,
@@ -1869,6 +1871,16 @@ function OpenCommandPaletteDialog(props: {
       activeThread.pendingBackgroundTasks.some((task) => task.kind === "subagent") ||
       (activeThread.runningSubagentCount ?? 0) > 0 ||
       activeThreadHasSubagents;
+    actionItems.push({
+      kind: "action",
+      value: "action:chat-about-thread",
+      searchTerms: ["ask", "chat", "summary", "summarize", "question", "sidebar", "status"],
+      title: gt`Chat about this thread`,
+      icon: <MessageCircleQuestionIcon className={ITEM_ICON_CLASS} />,
+      run: async () => {
+        useAskThreadStore.getState().open(threadRef);
+      },
+    });
     actionItems.push({
       kind: "action",
       value: "action:open-thread-subagents",

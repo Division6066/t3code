@@ -105,7 +105,7 @@ export function hasPendingMergeBack(
   );
 }
 
-function resolveThreadProviderSession(
+export function resolveThreadProviderSession(
   projection: ProviderSessionSource,
   activeRun = resolveActiveThreadRun(projection),
 ): ProviderSession | null {

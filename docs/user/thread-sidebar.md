@@ -146,6 +146,13 @@ In the desktop app, enable **Settings → Labs → Thread pop-out windows**. The
 - A browser tab that the desktop app hosts stays in the main window. Its tab in the pop-out offers **Return to main window to view browser**. Side chats and other threads opened as right-panel tabs show again when the thread returns.
 - Pop-outs close with the main window.
 
+## Chat about a thread from the sidebar
+
+On web and desktop, hover a thread and choose **Chat about this thread**, or pick it from the thread's right-click menu or the command palette. A small chat opens at the bottom of the sidebar, and the main view stays where it is.
+
+- **Ask** answers from the thread's history in a side chat. The agent does not see the question and keeps working. **Summary**, **Right now?** and **Need me?** ask the usual questions in one press.
+- **Tell the agent** sends your text to the agent without stopping it. An agent that cannot take messages mid-turn gets it when the turn ends.
+
 ## Side chats
 
 Ask a quick side question about a thread without polluting its history. A side chat starts with the parent thread's context, folder, model, and permissions while the parent keeps working.

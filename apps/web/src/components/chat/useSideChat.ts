@@ -59,6 +59,8 @@ export function useSideChat(input: {
     readonly modelSelection: ModelSelection | undefined;
   };
   readonly onError: (message: string) => void;
+  /** Shows a started side chat somewhere other than a tab in its thread's panel. */
+  readonly show?: (threadRef: ScopedThreadRef, sideChatId: ThreadId) => void;
 }) {
   const m = useMessages();
   const pendingRef = useRef(false);
@@ -80,6 +82,14 @@ export function useSideChat(input: {
     if (isAtomCommandInterrupted(failure)) return;
     const error = squashAtomCommandFailure(failure);
     input.onError(thrownErrorMessage(error, m) ?? fallback);
+  };
+  const show = (
+    threadRef: ScopedThreadRef,
+    sideChatId: ThreadId,
+    openPanel: ReturnType<typeof startPanelOpen>,
+  ) => {
+    if (input.show) input.show(threadRef, sideChatId);
+    else openPanel(() => useRightPanelStore.getState().openThread(threadRef, sideChatId));
   };
   const start = async (
     threadRef: ScopedThreadRef,
@@ -125,7 +135,7 @@ export function useSideChat(input: {
         return false;
       }
       unconfirmedForks.clear(threadRef, commandId, turnKey);
-      openPanel(() => useRightPanelStore.getState().openThread(threadRef, targetThreadId));
+      show(threadRef, targetThreadId, openPanel);
       return true;
     }
     // Stored before sending so a reload while the fork is in flight still resends it.
@@ -214,7 +224,7 @@ export function useSideChat(input: {
       if (modelSelection !== undefined) drafts.setModelSelection(targetRef, modelSelection);
       if (draft !== undefined) drafts.setPrompt(targetRef, draft);
     }
-    openPanel(() => useRightPanelStore.getState().openThread(threadRef, targetThreadId));
+    show(threadRef, targetThreadId, openPanel);
     return true;
   };
   const begin = async (content: SideChatStart) => {
