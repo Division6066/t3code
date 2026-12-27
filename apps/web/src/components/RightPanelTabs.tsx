@@ -181,6 +181,7 @@ export interface RightPanelTabsProps {
   onAddDevice: () => void;
   /** Absent where subagents are not offered (e.g. non-thread pages). */
   onAddSubagents?: (() => void) | undefined;
+  onAddChrome?: (() => void) | undefined;
   /** Absent where side chats are not offered. */
   onAddSideChat?: (() => void) | undefined;
   browserAvailable: boolean;
@@ -376,6 +377,7 @@ function RightPanelEmptyState(props: {
   onAddDevice: () => void;
   /** Absent where subagents are not offered. */
   onAddSubagents?: (() => void) | undefined;
+  onAddChrome?: (() => void) | undefined;
   /** Absent where side chats are not offered. */
   onAddSideChat?: (() => void) | undefined;
   browserAvailable: boolean;
@@ -453,6 +455,19 @@ function RightPanelEmptyState(props: {
       disabledReason: messages(SURFACE_UNAVAILABLE_HINTS.device),
       onClick: props.onAddDevice,
     },
+    ...(props.onAddChrome
+      ? [
+          {
+            label: msg("Chrome"),
+            description: msg("See what agents see in your own Chrome."),
+            icon: Globe2,
+            shortcut: "C",
+            available: true,
+            disabledReason: "",
+            onClick: props.onAddChrome,
+          },
+        ]
+      : []),
     ...(props.onAddSubagents
       ? [
           {
@@ -680,6 +695,9 @@ function surfaceTitle(
       return resolve(msg("Linked items"));
     case "subagents":
       return resolve(msg("Subagents"));
+    case "chrome":
+      // A product name, shown untranslated.
+      return "Chrome";
     case "issue":
       // A git host numbers its issues; a tracker with keys of its own, such as Linear, names them.
       return /^\d+$/.test(surface.key) ? `#${surface.key}` : surface.key;
@@ -782,6 +800,8 @@ function SurfaceIcon({
       );
     case "pull-requests":
       return <PullRequestGlyph.link className="size-3 shrink-0" />;
+    case "chrome":
+      return <Globe2 className="size-3 shrink-0" />;
     case "subagents":
       return (
         <>
@@ -1426,6 +1446,18 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
       disabledReason: messages(SURFACE_DISABLED_REASONS.device),
       onClick: props.onAddDevice,
     },
+    ...(props.onAddChrome
+      ? [
+          {
+            label: msg("Chrome"),
+            icon: Globe2,
+            shortcut: "C",
+            available: true,
+            disabledReason: "",
+            onClick: props.onAddChrome,
+          },
+        ]
+      : []),
     ...(props.onAddSubagents
       ? [
           {
@@ -1997,6 +2029,7 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
             onAddPullRequests={props.onAddPullRequests}
             onAddDevice={props.onAddDevice}
             onAddSubagents={props.onAddSubagents}
+            onAddChrome={props.onAddChrome}
             onAddSideChat={props.onAddSideChat}
             browserAvailable={props.browserAvailable}
             terminalAvailable={props.terminalAvailable}

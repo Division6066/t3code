@@ -44,6 +44,16 @@ The **Model** line downloads the selected model. To pick another, open **Advance
 - Configure tap vs. hold behavior in **Settings → Voice → Advanced → Dictation shortcut** (**Auto**, **Hold**, or **Toggle**), or remap the chord in [Keybindings](./keybindings.md).
 - Pressing **Send** (or Save/Comment/Submit) while recording finishes transcription and submits automatically.
 
+## Talk with an agent
+
+In a thread, press **Talk with the agent** next to the microphone. T3 Code listens, sends your message when you pause, reads the reply aloud as it is written, and listens again.
+
+- **My turn** interrupts the voice. **Send now** skips the pause. **×** ends the talk, and so does opening another thread.
+- **Fast** answers with your provider's fast model (Claude, Codex, Cursor, or OpenCode) while you talk. Your own model returns when the talk ends. Turn **Fast** off before you ask for difficult work.
+- The voice is Pocket TTS when it is installed on this machine or on the thread's environment, because it is small and runs without a GPU. Download it under **Settings → Voice → Read aloud**: choose the environment, then **Models**. Otherwise T3 Code uses your **Read aloud** voice.
+- Code blocks and the end of long replies stay on the screen. When the agent needs an approval or an answer, it says so and the talk ends.
+- After two turns with no speech, the microphone closes.
+
 ## Improve recognition and cleanup
 
 - **Language & translation**: Pick a language or **Auto** (plus **Translate to English** where supported).

@@ -7,6 +7,7 @@ import { mSource, msg } from "gt-react";
 import type { MessageResolver } from "../i18n/messages";
 
 export type ThreadActionMenuId =
+  | "ask"
   | "find"
   | "popout"
   | "new-thread-on-branch"
@@ -465,6 +466,7 @@ export function buildSidebarThreadMenuItems(
       : []),
   ];
   const groupedItems = joinMenuGroups([
+    [{ id: "ask", label: resolve(msg("Chat about this thread")) }],
     status,
     [
       {

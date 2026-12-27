@@ -41,6 +41,7 @@ import type { ProjectIconColor } from "@t3tools/contracts/project";
 import type { TimestampFormat } from "@t3tools/contracts/settings";
 import {
   AlarmClockIcon,
+  MessageCircleQuestionIcon,
   AlarmClockOffIcon,
   ArrowRightLeftIcon,
   BotIcon,
@@ -171,6 +172,7 @@ import { observeVisibleAnimation } from "~/lib/visibleAnimation";
 import { useOwnerWindow } from "~/lib/ownerWindow";
 import { visibleClock } from "~/lib/visibleClock";
 import { useThreadHasUnsentDraft } from "../../composerDraftStore";
+import { useAskThreadStore } from "./askThreadStore";
 import { useThreadIntentPrefetch } from "./useThreadIntentPrefetch";
 
 // The fields thread rows show. Provider status pushes refresh `checkedAt`,
@@ -996,6 +998,34 @@ function ThreadRenameInput(props: {
         props.className,
       )}
     />
+  );
+}
+
+/** Opens the sidebar's chat about this thread and leaves the main view where it is. */
+function AskThreadButton(props: {
+  readonly threadRef: ScopedThreadRef;
+  readonly onPointerDown: (event: ReactPointerEvent) => void;
+}) {
+  const gt = useGT();
+  return (
+    <SharedTooltipTrigger
+      side="right"
+      render={
+        <button
+          type="button"
+          aria-label={gt`Chat about this thread`}
+          onClick={(event) => {
+            event.stopPropagation();
+            useAskThreadStore.getState().open(props.threadRef);
+          }}
+          onPointerDown={props.onPointerDown}
+          className="inline-flex cursor-pointer items-center rounded-md bg-transparent px-1.5 text-xs text-muted-foreground hover:text-foreground"
+        />
+      }
+      label={gt`Chat about this thread`}
+    >
+      <MessageCircleQuestionIcon aria-hidden className="size-3.5" />
+    </SharedTooltipTrigger>
   );
 }
 
@@ -2127,6 +2157,10 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                       snoozeMenuOpen && "pointer-events-auto static opacity-100",
                     )}
                   >
+                    <AskThreadButton
+                      threadRef={threadRef}
+                      onPointerDown={handleActionPointerDown}
+                    />
                     {showSnoozeButton ? (
                       <SnoozeMenuButton
                         open={snoozeMenuOpen}
@@ -2300,6 +2334,10 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                         <XIcon className="size-3.5" />
                       </SharedTooltipTrigger>
                     ) : null}
+                    <AskThreadButton
+                      threadRef={threadRef}
+                      onPointerDown={handleActionPointerDown}
+                    />
                     {showSnoozeButton ? (
                       <SnoozeMenuButton
                         open={snoozeMenuOpen}

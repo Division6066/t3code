@@ -272,6 +272,8 @@ import {
   SidebarThreadGroup,
   useSidebarOutlines,
 } from "./sidebar/SidebarThreadGroup";
+import { useAskThreadStore } from "./sidebar/askThreadStore";
+import { SidebarAskPanel } from "./sidebar/SidebarAskPanel";
 import { SidebarChromeFooter, SidebarChromeHeader } from "./sidebar/SidebarChrome";
 import { isSidebarUtilityPage } from "./sidebar/mainAppLocation";
 import { onNavigationBlocked } from "../lib/navigationBlockers";
@@ -3496,6 +3498,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           return;
         }
         switch (clicked.value) {
+          case "ask":
+            useAskThreadStore.getState().open(threadRef);
+            return;
           case "group":
             openThreadGroupDialog({ kind: "add", threads: [thread] });
             return;
@@ -4507,6 +4512,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           ) : null}
         </SidebarGroup>
       </SidebarContent>
+      <SidebarAskPanel onOpenThread={navigateToThread} />
       <SidebarChromeFooter isElectron={isElectron} />
     </SidebarFolderDrop>
   );
