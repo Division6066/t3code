@@ -14,6 +14,7 @@ import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { lazy, Suspense, useState } from "react";
 import { LinkedThreadPane } from "./LinkedThreadPane";
 import SideThreadPane from "./SideThreadPane";
+import { ChromeMirrorPanel } from "./ChromeMirrorPanel";
 import { ThreadSubagentsPanel } from "./ThreadSubagentsPanel";
 import type { ComposerImageAttachment, DraftId } from "../../composerDraftStore";
 import type { ShortcutMatchContext } from "../../keybindings";
@@ -407,6 +408,8 @@ function SelectedSurface(props: RightPanelSurfaceContentProps) {
           <ThreadPullRequestsPanel threadRef={threadRef} />
         </Suspense>
       );
+    case "chrome":
+      return <ChromeMirrorPanel key={scopedThreadKey(threadRef)} threadRef={threadRef} />;
     case "subagents":
       return <ThreadSubagentsPanel key={scopedThreadKey(threadRef)} threadRef={threadRef} />;
     case "thread":

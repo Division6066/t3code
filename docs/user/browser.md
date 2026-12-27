@@ -31,3 +31,9 @@ Agents can open tabs, navigate, click, type, inspect accessibility snapshots, an
 - Toggle **Settings → Browser → Agent browser access** (per environment or project override; takes effect when the next agent session starts). When it is off, T3 Code also stops turning on [Claude in Chrome](./providers-claude.md#claude-in-chrome) automatically. Your own Claude in Chrome settings, such as `--chrome`, still apply.
 - **Floating preview**: By default, agent-opened tabs float over chat, and closing the right panel floats its browser tab (**Settings → Browser → Auto-show floating preview**). Turn this off to open agent tabs in the right panel instead and to close the panel without a float.
 - **Take control**: Click **Take control** before interacting with an agent's tab, and release control when you want the agent to resume.
+
+## Watch agents in your own Chrome
+
+When agents use your signed-in Chrome, for example with [Claude in Chrome](./providers-claude.md#claude-in-chrome), open the right panel's **+** menu and choose **Chrome** to see what they see. Each agent gets its own colored group with its open tabs, its last action and its last screenshot. The panel lists the open thread, its subagents, its group and other threads at work.
+
+The picture is the last screenshot the agent took, not live video, and the panel only watches: to take over, use Chrome itself. Text an agent types is never shown in the action line.

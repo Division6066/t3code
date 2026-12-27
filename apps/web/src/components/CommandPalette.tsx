@@ -64,6 +64,7 @@ import {
   AppWindowIcon,
   ArrowLeftIcon,
   BotIcon,
+  GlobeIcon,
   BugIcon,
   ChartNoAxesColumnIcon,
   GiftIcon,
@@ -1869,6 +1870,16 @@ function OpenCommandPaletteDialog(props: {
       activeThread.pendingBackgroundTasks.some((task) => task.kind === "subagent") ||
       (activeThread.runningSubagentCount ?? 0) > 0 ||
       activeThreadHasSubagents;
+    actionItems.push({
+      kind: "action",
+      value: "action:open-chrome-mirror",
+      searchTerms: ["chrome", "browser", "mirror", "tabs", "tab group", "agents", "panel"],
+      title: gt`Show agents in Chrome`,
+      icon: <GlobeIcon className={ITEM_ICON_CLASS} />,
+      run: async () => {
+        useRightPanelStore.getState().open(threadRef, "chrome");
+      },
+    });
     actionItems.push({
       kind: "action",
       value: "action:open-thread-subagents",
