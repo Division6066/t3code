@@ -66,6 +66,7 @@ import {
 } from "@t3tools/contracts/ipc";
 import type { KeybindingCommand, ResolvedKeybindingsConfig } from "@t3tools/contracts/keybindings";
 import { clampManagedRuntimeMode } from "@t3tools/contracts/managedPolicy";
+import { DEFAULT_TEXT_GENERATION_MODEL_BY_PROVIDER } from "@t3tools/contracts/model";
 import type { ModelSelection } from "@t3tools/contracts/modelSelection";
 import type { OrchestrationV2Run } from "@t3tools/contracts/orchestrationV2";
 import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
@@ -180,6 +181,7 @@ import {
 } from "./composerContextUndo";
 import { ComposerBanner } from "./ComposerBanner";
 import { ReadAloudBar } from "./ReadAloudBar";
+import { TalkBar, TalkButton } from "./TalkBar";
 import { composerMainSurfaceClassName } from "./ComposerSurface";
 import { CollapsedComposerPromptPreview } from "./CollapsedComposerPromptPreview";
 import { ComposerBannerStack, type ComposerBannerStackItem } from "./ComposerBannerStack";
@@ -207,6 +209,7 @@ import {
   useAttachmentUploadStore,
 } from "../../lib/attachmentUploadQueue";
 import { attachmentUploadBlockReason } from "../../lib/attachmentUploadState";
+import { talkModel } from "../../speech/talkMode.logic";
 import { useDictationShortcut } from "../../speech/useDictationShortcut";
 import { useDictationSubmissionShortcut } from "../../speech/useDictationSubmissionShortcut";
 import {
@@ -2555,6 +2558,54 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     modelPickerOpen: isComposerModelPickerOpen,
     ...(backgroundThread ? { targetRef: composerFormRef } : {}),
   });
+  // A talk belongs to the thread it began in, so opening another thread ends it.
+  const [talk, setTalk] = useState<{
+    readonly threadId: ThreadId;
+    readonly draftTarget: typeof composerDraftTarget;
+    /** The user's own model, while the fast one answers. */
+    readonly ownModel: ModelSelection | null;
+  } | null>(null);
+  const talking = talk !== null && talk.threadId === activeThreadId && !hiddenThread;
+  const pickTalkModel = (target: typeof composerDraftTarget, selection: ModelSelection) => {
+    // Straight to this thread: a model chosen for talking must not become the one new threads use.
+    useComposerDraftStore.getState().setModelSelection(target, selection, {
+      explicit: true,
+      replaceOptions: true,
+    });
+    applyThreadModelPick(target);
+  };
+  const fastTalkModel = talkModel({
+    fast: selectedProviderStatus
+      ? DEFAULT_TEXT_GENERATION_MODEL_BY_PROVIDER[selectedProviderStatus.driver]
+      : undefined,
+    selected: selectedModel,
+    available: (selectedProviderStatus?.models ?? [])
+      .map((model) => model.slug)
+      .filter((slug) => getModelDisabledReason(selectedInstanceId, slug) === null),
+  });
+  const startTalk = (threadId: ThreadId, fast: boolean) => {
+    const useFast = fast && fastTalkModel !== null;
+    if (useFast)
+      pickTalkModel(composerDraftTarget, createModelSelection(selectedInstanceId, fastTalkModel));
+    setTalk({
+      threadId,
+      draftTarget: composerDraftTarget,
+      ownModel: useFast ? selectedModelSelection : null,
+    });
+  };
+  const setTalkFast = useStableCallback((fast: boolean) => {
+    if (talk === null) return;
+    if (fast) startTalk(talk.threadId, true);
+    else if (talk.ownModel !== null) {
+      pickTalkModel(talk.draftTarget, talk.ownModel);
+      setTalk({ ...talk, ownModel: null });
+    }
+  });
+  const endTalk = useStableCallback(() => {
+    if (talk?.ownModel) pickTalkModel(talk.draftTarget, talk.ownModel);
+    setTalk(null);
+  });
+  const sendTalk = useStableCallback(() => submitComposerRef.current());
   const dictationLevelFloats =
     speechInput.state.phase === "recording" || speechInput.state.phase === "transcribing";
   // The stack holds this form and the cards a parent renders above it, so the meter clears them all.
@@ -2568,21 +2619,23 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         : null,
     );
   }, [dictationLevelFloats]);
-  const dictationPill = dictationLevelFloats ? (
-    <div
-      data-chat-composer-dictation-pill="true"
-      className={cn(
-        "pointer-events-none absolute inset-x-0 bottom-full z-20 flex justify-center",
-        // Both sit centered above the composer, so the pill moves above the button.
-        props.scrollToEndShown && !composerSuggestionsVisible ? "mb-12" : "mb-2",
-      )}
-    >
-      <ComposerDictationLevelPill
-        ownerKey={questionAttachmentTarget ?? composerDraftTargetKey}
-        live={speechInput.state.phase === "recording"}
-      />
-    </div>
-  ) : null;
+  // While talking, the talk bar has the meter.
+  const dictationPill =
+    dictationLevelFloats && !talking ? (
+      <div
+        data-chat-composer-dictation-pill="true"
+        className={cn(
+          "pointer-events-none absolute inset-x-0 bottom-full z-20 flex justify-center",
+          // Both sit centered above the composer, so the pill moves above the button.
+          props.scrollToEndShown && !composerSuggestionsVisible ? "mb-12" : "mb-2",
+        )}
+      >
+        <ComposerDictationLevelPill
+          ownerKey={questionAttachmentTarget ?? composerDraftTargetKey}
+          live={speechInput.state.phase === "recording"}
+        />
+      </div>
+    ) : null;
   const speechDownload = speechInput.state.phase === "idle" ? (speechInput.download ?? null) : null;
   const downloadSpeechModel = useStableCallback(() => void speechInput.setup.download());
   const cancelSpeechModelDownload = useStableCallback(
@@ -2606,7 +2659,17 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
           onCancelDownload={() => void speechInput.setup.cancelDownload()}
           onSkipPostProcessing={() => speechInput.skipPostProcessing()}
         />
-        {showMic ? (
+        {routeKind === "server" && speechInput.available && !activePendingProgress ? (
+          <TalkButton
+            active={talking}
+            disabled={dictationDisabled || speechInput.busyElsewhere || isSendDisabled}
+            onToggle={() => {
+              if (talking) endTalk();
+              else if (activeThreadId) startTalk(activeThreadId, true);
+            }}
+          />
+        ) : null}
+        {showMic && !talking ? (
           <ComposerSpeechControls
             floatingStatus
             download={speechDownload}
@@ -5134,7 +5197,27 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       <ComposerBanner.Dock>
         <ComposerBanner.Column>
           <ComposerBannerStack items={shelfItems} />
-          <ReadAloudBar />
+          {talking && routeThreadRef ? (
+            <TalkBar
+              key={talk.threadId}
+              threadRef={routeThreadRef}
+              ownerKey={questionAttachmentTarget ?? composerDraftTargetKey}
+              speech={speechInput}
+              running={turnActive}
+              needsScreen={isComposerApprovalState || pendingUserInputs.length > 0}
+              modelName={
+                selectedProviderStatus?.models.find((model) => model.slug === selectedModel)
+                  ?.name ?? selectedModel
+              }
+              fast={talk.ownModel !== null}
+              canBeFast={talk.ownModel !== null || fastTalkModel !== null}
+              onFastChange={setTalkFast}
+              send={sendTalk}
+              onEnd={endTalk}
+            />
+          ) : (
+            <ReadAloudBar />
+          )}
           {showComposerTopDrawer ? (
             <ComposerBanner.Attachment>
               <ComposerBanner.Root data-chat-composer-top-drawer="true" variant="info">
